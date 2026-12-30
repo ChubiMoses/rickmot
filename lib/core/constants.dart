@@ -39,4 +39,13 @@ class AppConstants {
   static const String episodesComingSoon = 'Episode list coming soon';
   static const String addedToFavorites = 'Added to favorites';
   static const String removedFromFavorites = 'Removed from favorites';
+  static const String emptyTitle = 'No characters found';
+  static const String emptyMessage =
+      'Try adjusting your search or switching to a different status filter.';
+  static const String resetFiltersLabel = 'Reset filters';
+  static const String errorTitle = 'Connection lost';
+  static const String errorMessage =
+      'We could not reach the multiverse right now. Check your connection and try again.';
+  static const String retryLabel = 'Retry';
+  static const String noNetworkToast = 'No internet connection';
 }

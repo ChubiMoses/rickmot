@@ -4,8 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
 import '../models/mock_character.dart';
+import '../services/network_service.dart';
+import '../widgets/app_toast.dart';
 import '../widgets/character_poster_tile.dart';
 import '../widgets/featured_carousel.dart';
+import '../widgets/home_skeleton.dart';
+import '../widgets/state_feedback_view.dart';
 import 'character_detail_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -20,11 +24,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _selectedStatus = AppConstants.characterStatuses.first;
   int _activeIndex = 0;
   bool _showSearch = false;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _simulateLoad();
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _simulateLoad() async {
+    if (!_isLoading) {
+      setState(() => _isLoading = true);
+    }
+
+    final networkFuture = ref.read(networkServiceProvider).hasConnection();
+    final delayFuture = Future<void>.delayed(const Duration(seconds: 2));
+    final results = await Future.wait([networkFuture, delayFuture]);
+    final connected = results.first as bool;
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (!connected) {
+      showNoNetworkToast(context, onRetry: _simulateLoad);
+    }
+  }
+
+  void _resetFilters() {
+    _searchController.clear();
+    setState(() {
+      _selectedStatus = AppConstants.characterStatuses.first;
+      _activeIndex = 0;
+    });
+    _simulateLoad();
+  }
+
+  List<MockCharacter> get _filteredCharacters {
+    final query = _searchController.text.trim().toLowerCase();
+    return _previewCharacters.where((c) {
+      final matchesStatus = _selectedStatus == AppConstants.characterStatuses.first ||
+          c.status.toLowerCase() == _selectedStatus.toLowerCase();
+      final matchesQuery = query.isEmpty ||
+          c.name.toLowerCase().contains(query) ||
+          c.species.toLowerCase().contains(query);
+      return matchesStatus && matchesQuery;
+    }).toList();
   }
 
   List<MockCharacter> get _previewCharacters => MockCharacter.samples;
@@ -52,8 +101,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final characters = _previewCharacters;
-    final activeCharacter = characters[_activeIndex.clamp(0, characters.length - 1)];
+    final allCharacters = _previewCharacters;
+    final characters = _filteredCharacters;
+    final safeActiveIndex = characters.isEmpty
+        ? 0
+        : _activeIndex.clamp(0, characters.length - 1);
+    final activeCharacter = characters.isEmpty
+        ? allCharacters.first
+        : characters[safeActiveIndex];
     final activePalette = AppTheme.cardPalette(activeCharacter.id);
 
     final glowBase = isDark ? const Color(0xFF0A0A0F) : const Color(0xFFF6F7F4);
@@ -74,8 +129,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 28),
+          child: RefreshIndicator(
+            onRefresh: _simulateLoad,
+            color: activePalette.top,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 28),
             child: Column(
               crossAxisAlignment: .start,
               children: [
@@ -98,8 +157,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   AppConstants.characterStatuses[index];
                               final isSelected = status == _selectedStatus;
                               return GestureDetector(
-                                onTap: () =>
-                                    setState(() => _selectedStatus = status),
+                                onTap: () {
+                                  setState(() => _selectedStatus = status);
+                                  _simulateLoad();
+                                },
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 240),
                                   curve: Curves.easeOutCubic,
@@ -196,74 +257,102 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       : const SizedBox.shrink(),
                 ),
                 const SizedBox(height: 22),
-                // Fanned card deck spotlight carousel.
-                FeaturedCarousel(
-                  characters: characters,
-                  onCardTap: (character) => _onCharacterTap(
-                    character,
-                    heroTag: 'character-${character.id}',
-                  ),
-                  onActiveChanged: (index) {
-                    setState(() => _activeIndex = index);
-                  },
-                ),
-                const SizedBox(height: 28),
-                // Bottom "More Characters" gallery row.
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(
-                    children: [
-                      Text(
-                        AppConstants.moreCharactersTitle,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.2,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 360),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeIn,
+                  child: _isLoading
+                      ? const HomeSkeleton(key: ValueKey('home-skeleton'))
+                      : characters.isEmpty
+                          ? StateFeedbackView.empty(
+                              key: const ValueKey('home-empty'),
+                              onReset: _resetFilters,
+                            )
+                          : Column(
+                          key: const ValueKey('home-content'),
+                          crossAxisAlignment: .start,
+                          children: [
+                            // Fanned card deck spotlight carousel.
+                            FeaturedCarousel(
+                              characters: characters,
+                              onCardTap: (character) => _onCharacterTap(
+                                character,
+                                heroTag: 'character-${character.id}',
+                              ),
+                              onActiveChanged: (index) {
+                                setState(() => _activeIndex = index);
+                              },
+                            ),
+                            const SizedBox(height: 28),
+                            // Bottom "More Characters" gallery row.
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    AppConstants.moreCharactersTitle,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.2,
+                                        ),
+                                  ),
+                                  const Spacer(),
+                                  TextButton(
+                                    onPressed: () => _onCharacterTap(
+                                      activeCharacter,
+                                      heroTag:
+                                          'character-${activeCharacter.id}',
+                                    ),
+                                    child: Text(
+                                      AppConstants.seeAllLabel,
+                                      style: TextStyle(
+                                        color: theme
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 210,
+                              child: ListView.separated(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                scrollDirection: Axis.horizontal,
+                                itemCount: characters.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 14),
+                                itemBuilder: (context, index) {
+                                  final character = characters[index];
+                                  return CharacterPosterTile(
+                                    id: character.id,
+                                    name: character.name,
+                                    species: character.species,
+                                    status: character.status,
+                                    episodeCount: character.episodeCount,
+                                    imageUrl: character.imageUrl,
+                                    onTap: () => _onCharacterTap(
+                                      character,
+                                      heroTag: 'poster-${character.id}',
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: () => _onCharacterTap(
-                          activeCharacter,
-                          heroTag: 'character-${activeCharacter.id}',
-                        ),
-                        child: Text(
-                          AppConstants.seeAllLabel,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 210,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: characters.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 14),
-                    itemBuilder: (context, index) {
-                      final character = characters[index];
-                      return CharacterPosterTile(
-                        id: character.id,
-                        name: character.name,
-                        species: character.species,
-                        status: character.status,
-                        episodeCount: character.episodeCount,
-                        imageUrl: character.imageUrl,
-                        onTap: () => _onCharacterTap(
-                          character,
-                          heroTag: 'poster-${character.id}',
-                        ),
-                      );
-                    },
-                  ),
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

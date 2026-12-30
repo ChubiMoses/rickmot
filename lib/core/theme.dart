@@ -27,6 +27,13 @@ class AppTheme {
   static const Color deadRed = Color(0xFFEF4444);
   static const Color unknownAmber = Color(0xFFF59E0B);
 
+  static const String fontFamily = 'SFProDisplay';
+  static const List<String> fontFamilyFallback = [
+    '.AppleSystemUIFont',
+    'SF Pro Text',
+    'Roboto',
+  ];
+
   static const List<CardPalette> cardPalettes = [
     // Pickle Rick green
     CardPalette(
@@ -107,6 +114,8 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
       scaffoldBackgroundColor: colorScheme.surface,
       appBarTheme: AppBarTheme(
         backgroundColor: colorScheme.surface,

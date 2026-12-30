@@ -107,7 +107,8 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
     final isDark = theme.brightness == Brightness.dark;
     final characters = widget.characters;
     final count = characters.length;
-    final active = characters[_activeIndex.clamp(0, count - 1)];
+    final safeIndex = _activeIndex.clamp(0, count - 1);
+    final active = characters[safeIndex];
 
     // Compute visible cards and sort back-to-front so center card sits on top.
     final entries = <({int index, double offset})>[];
