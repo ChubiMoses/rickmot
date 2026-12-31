@@ -48,4 +48,6 @@ class AppConstants {
       'We could not reach the multiverse right now. Check your connection and try again.';
   static const String retryLabel = 'Retry';
   static const String noNetworkToast = 'No internet connection';
+  static const String allCharactersTitle = 'All Characters';
+  static const String allCharactersLoadedLabel = 'You have seen everyone!';
 }

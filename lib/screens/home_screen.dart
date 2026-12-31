@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ import '../widgets/character_poster_tile.dart';
 import '../widgets/featured_carousel.dart';
 import '../widgets/home_skeleton.dart';
 import '../widgets/state_feedback_view.dart';
+import 'all_characters_screen.dart';
 import 'character_detail_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -23,29 +26,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const int _featuredLimit = 6;
 
   final TextEditingController _searchController = TextEditingController();
-  final ScrollController _moreScrollController = ScrollController();
+  final math.Random _random = math.Random();
+  List<Character> _moreCharacters = const [];
+  String _lastListSignature = '';
   int _activeIndex = 0;
   bool _showSearch = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _moreScrollController.addListener(_onMoreScroll);
+  /// Caches a shuffled 6-item list so swiping the carousel doesn't re-shuffle.
+  List<Character> _getShuffledMore(List<Character> characters) {
+    final signature = characters.isEmpty
+        ? ''
+        : '${characters.first.id}-${characters.length}';
+    if (signature != _lastListSignature) {
+      _lastListSignature = signature;
+      final copy = List<Character>.of(characters)..shuffle(_random);
+      _moreCharacters = copy.take(_featuredLimit).toList();
+    }
+    return _moreCharacters;
   }
 
   @override
   void dispose() {
-    _moreScrollController.dispose();
     _searchController.dispose();
     super.dispose();
-  }
-
-  void _onMoreScroll() {
-    if (!_moreScrollController.hasClients) return;
-    final position = _moreScrollController.position;
-    if (position.pixels >= position.maxScrollExtent - 260) {
-      ref.read(charactersProvider.notifier).loadMore();
-    }
   }
 
   void _onCharacterTap(
@@ -101,6 +104,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final characters = state.characters;
     final featured = characters.take(_featuredLimit).toList();
+    final moreCharacters = _getShuffledMore(characters);
     final safeActiveIndex = featured.isEmpty
         ? 0
         : _activeIndex.clamp(0, featured.length - 1);
@@ -306,14 +310,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                         const Spacer(),
                                         TextButton(
-                                          onPressed: activeCharacter == null
-                                              ? null
-                                              : () => _onCharacterTap(
-                                                    activeCharacter,
-                                                    characters,
-                                                    heroTag:
-                                                        'character-${activeCharacter.id}',
-                                                  ),
+                                          onPressed: () {
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    const AllCharactersScreen(),
+                                              ),
+                                            );
+                                          },
                                           child: Text(
                                             AppConstants.seeAllLabel,
                                             style: TextStyle(
@@ -331,32 +335,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   SizedBox(
                                     height: 210,
                                     child: ListView.separated(
-                                      controller: _moreScrollController,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 20,
                                       ),
                                       scrollDirection: Axis.horizontal,
-                                      itemCount: characters.length +
-                                          (state.isLoadingMore ? 1 : 0),
+                                      itemCount: moreCharacters.length,
                                       separatorBuilder: (_, _) =>
                                           const SizedBox(width: 14),
                                       itemBuilder: (context, index) {
-                                        if (index >= characters.length) {
-                                          return const SizedBox(
-                                            width: 64,
-                                            child: Center(
-                                              child: SizedBox(
-                                                width: 24,
-                                                height: 24,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2.5,
-                                                    ),
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                        final character = characters[index];
+                                        final character = moreCharacters[index];
                                         return CharacterPosterTile(
                                           id: character.id,
                                           name: character.name,

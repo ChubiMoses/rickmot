@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
 import '../models/character.dart';
-import '../widgets/character_avatar.dart';
 
 /// Dark cinematic streaming-style character detail screen matching the
 /// spotlight carousel home screen.
@@ -102,32 +101,94 @@ class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CharacterAvatar(
-                    heroTag: widget.heroTag ?? 'character-${character.id}',
-                    imageUrl: character.imageUrl,
-                    width: double.infinity,
-                    height: heroHeight,
-                    borderRadius: 0,
-                    fit: BoxFit.cover,
-                  ),
-                  // Subtle top + smooth bottom fade into obsidian background.
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.black.withValues(alpha: 0.42),
-                              Colors.transparent,
-                              bgColor.withValues(alpha: 0.7),
-                              bgColor,
-                            ],
-                            stops: const [0.0, 0.3, 0.82, 1.0],
+                  Hero(
+                    tag: widget.heroTag ?? 'character-${character.id}',
+                    flightShuttleBuilder: (
+                      flightContext,
+                      animation,
+                      direction,
+                      fromHeroContext,
+                      toHeroContext,
+                    ) {
+                      final curved = CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutCubic,
+                      );
+                      return AnimatedBuilder(
+                        animation: curved,
+                        builder: (context, _) {
+                          final t = direction == HeroFlightDirection.push
+                              ? curved.value
+                              : 1 - curved.value;
+                          final radius = (1 - t) * 28.0;
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(radius),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.network(
+                                  character.imageUrl,
+                                  fit: BoxFit.cover,
+                                ),
+                                Opacity(
+                                  opacity: t,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.black.withValues(alpha: 0.42),
+                                          Colors.transparent,
+                                          bgColor.withValues(alpha: 0.7),
+                                          bgColor,
+                                        ],
+                                        stops: const [0.0, 0.3, 0.82, 1.0],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.network(
+                          character.imageUrl,
+                          width: double.infinity,
+                          height: heroHeight,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Icons.person_rounded,
+                              size: 56,
+                              color: Colors.white.withValues(alpha: 0.55),
+                            ),
                           ),
                         ),
-                      ),
+                        // Gradient travels WITH the hero so it never pops on landing.
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withValues(alpha: 0.42),
+                                Colors.transparent,
+                                bgColor.withValues(alpha: 0.7),
+                                bgColor,
+                              ],
+                              stops: const [0.0, 0.3, 0.82, 1.0],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   // Top circular back & more buttons.

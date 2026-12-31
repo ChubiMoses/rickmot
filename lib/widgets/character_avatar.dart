@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'shimmer.dart';
+
 class CharacterAvatar extends StatelessWidget {
   const CharacterAvatar({
     super.key,
@@ -31,23 +33,36 @@ class CharacterAvatar extends StatelessWidget {
           fit: fit,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
             if (wasSynchronouslyLoaded) return child;
-            return AnimatedOpacity(
-              opacity: frame == null ? 0 : 1,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              child: child,
+            return Stack(
+              fit: StackFit.passthrough,
+              children: [
+                if (frame == null)
+                  Shimmer(
+                    child: ShimmerBox(
+                      width: width,
+                      height: height ?? 120,
+                      borderRadius: borderRadius,
+                    ),
+                  ),
+                AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  child: child,
+                ),
+              ],
             );
           },
           errorBuilder: (context, error, stackTrace) {
             return Container(
               width: width,
               height: height,
-              color: Colors.black.withValues(alpha: 0.12),
+              color: Colors.white.withValues(alpha: 0.06),
               alignment: Alignment.center,
               child: Icon(
                 Icons.person_rounded,
                 size: 44,
-                color: Colors.white.withValues(alpha: 0.7),
+                color: Colors.white.withValues(alpha: 0.55),
               ),
             );
           },
