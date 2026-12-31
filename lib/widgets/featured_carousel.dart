@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/constants.dart';
-import '../models/mock_character.dart';
+import '../models/character.dart';
 import 'character_avatar.dart';
 
 /// Exact stacked playing-card fan carousel with depth-sorted z-ordering
@@ -16,8 +16,8 @@ class FeaturedCarousel extends StatefulWidget {
     required this.onActiveChanged,
   });
 
-  final List<MockCharacter> characters;
-  final ValueChanged<MockCharacter> onCardTap;
+  final List<Character> characters;
+  final ValueChanged<Character> onCardTap;
   final ValueChanged<int> onActiveChanged;
 
   @override
@@ -44,6 +44,19 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
           setState(() => _page = anim.value);
         }
       });
+  }
+
+  @override
+  void didUpdateWidget(covariant FeaturedCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final firstChanged = widget.characters.isNotEmpty &&
+        (oldWidget.characters.isEmpty ||
+            widget.characters.first.id != oldWidget.characters.first.id);
+    if (firstChanged || _activeIndex >= widget.characters.length) {
+      _snapController.stop();
+      _page = 0;
+      _activeIndex = 0;
+    }
   }
 
   @override

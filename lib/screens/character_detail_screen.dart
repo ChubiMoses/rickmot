@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/constants.dart';
 import '../core/theme.dart';
-import '../models/mock_character.dart';
+import '../models/character.dart';
 import '../widgets/character_avatar.dart';
 
 /// Dark cinematic streaming-style character detail screen matching the
@@ -15,8 +15,8 @@ class CharacterDetailScreen extends StatefulWidget {
     this.heroTag,
   });
 
-  final MockCharacter character;
-  final List<MockCharacter> relatedCharacters;
+  final Character character;
+  final List<Character> relatedCharacters;
   final Object? heroTag;
 
   @override
@@ -26,7 +26,7 @@ class CharacterDetailScreen extends StatefulWidget {
 class _CharacterDetailScreenState extends State<CharacterDetailScreen> {
   bool _isFavorite = false;
 
-  void _openRelated(MockCharacter target) {
+  void _openRelated(Character target) {
     final nextRelated = widget.relatedCharacters
         .where((c) => c.id != target.id)
         .toList();
