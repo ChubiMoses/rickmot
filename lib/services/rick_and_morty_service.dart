@@ -50,30 +50,49 @@ class RickAndMortyService {
       '${AppConstants.baseUrl}${AppConstants.charactersEndpoint}',
     ).replace(queryParameters: queryParams);
 
-    try {
-      final response = await _client.get(uri).timeout(_timeout);
+    const maxAttempts = 2;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        final response = await _client.get(uri).timeout(_timeout);
 
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        return CharacterResponse.fromJson(decoded);
+        if (response.statusCode == 200) {
+          final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+          return CharacterResponse.fromJson(decoded);
+        }
+
+        // The API returns 404 when no characters match the search/filter query.
+        if (response.statusCode == 404) {
+          return CharacterResponse.empty;
+        }
+
+        throw ApiException(
+          'Failed to load characters (error ${response.statusCode}).',
+          statusCode: response.statusCode,
+        );
+      } on SocketException {
+        if (attempt < maxAttempts) {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          continue;
+        }
+        throw const ApiException(AppConstants.noNetworkToast);
+      } on http.ClientException {
+        if (attempt < maxAttempts) {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          continue;
+        }
+        throw const ApiException(AppConstants.noNetworkToast);
+      } on TimeoutException {
+        if (attempt < maxAttempts) {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          continue;
+        }
+        throw const ApiException('Request timed out. Please try again.');
+      } on FormatException {
+        throw const ApiException('Received invalid data from the server.');
       }
-
-      // The API returns 404 when no characters match the search/filter query.
-      if (response.statusCode == 404) {
-        return CharacterResponse.empty;
-      }
-
-      throw ApiException(
-        'Failed to load characters (error ${response.statusCode}).',
-        statusCode: response.statusCode,
-      );
-    } on SocketException {
-      throw const ApiException(AppConstants.noNetworkToast);
-    } on TimeoutException {
-      throw const ApiException('Request timed out. Please try again.');
-    } on FormatException {
-      throw const ApiException('Received invalid data from the server.');
     }
+
+    throw const ApiException(AppConstants.noNetworkToast);
   }
 }
 
