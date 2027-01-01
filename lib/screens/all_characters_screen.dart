@@ -6,7 +6,6 @@ import '../models/character.dart';
 import '../providers/characters_provider.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/character_avatar.dart';
-import '../widgets/search_filter_bar.dart';
 import '../widgets/state_feedback_view.dart';
 import '../widgets/status_badge.dart';
 import 'character_detail_screen.dart';
@@ -22,20 +21,17 @@ class AllCharactersScreen extends ConsumerStatefulWidget {
 }
 
 class _AllCharactersScreenState extends ConsumerState<AllCharactersScreen> {
-  final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _searchController.text = ref.read(charactersProvider).searchQuery;
     _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -106,94 +102,61 @@ class _AllCharactersScreenState extends ConsumerState<AllCharactersScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            children: [
-              const SizedBox(height: 6),
-              SearchFilterBar(
-                controller: _searchController,
-                statuses: AppConstants.characterStatuses,
-                selectedStatus: state.selectedStatus,
-                onSearchChanged: (value) {
-                  setState(() {});
-                  notifier.search(value);
-                },
-                onClearSearch: () {
-                  _searchController.clear();
-                  setState(() {});
-                  notifier.search('');
-                },
-                onStatusSelected: notifier.selectStatus,
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: state.isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : characters.isEmpty
-                        ? StateFeedbackView.empty(
-                            onReset: () {
-                              _searchController.clear();
-                              notifier.resetFilters();
-                            },
-                          )
-                        : RefreshIndicator(
-                            onRefresh: notifier.refresh,
-                            child: ListView.builder(
-                              controller: _scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.only(bottom: 28),
-                              itemCount:
-                                  characters.length + (showFooter ? 1 : 0),
-                              itemBuilder: (context, index) {
-                                if (index >= characters.length) {
-                                  if (state.isLoadingMore) {
-                                    return const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        vertical: 20,
-                                      ),
-                                      child: Center(
-                                        child: SizedBox(
-                                          width: 24,
-                                          height: 24,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.5,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 20,
+          child: state.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : characters.isEmpty
+                  ? StateFeedbackView.empty(
+                      onReset: notifier.resetFilters,
+                    )
+                  : RefreshIndicator(
+                      onRefresh: notifier.refresh,
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(top: 8, bottom: 28),
+                        itemCount: characters.length + (showFooter ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (index >= characters.length) {
+                            if (state.isLoadingMore) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 20),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
                                     ),
-                                    child: Center(
-                                      child: Text(
-                                        AppConstants.allCharactersLoadedLabel,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              color: theme.colorScheme.onSurface
-                                                  .withValues(alpha: 0.5),
-                                            ),
-                                      ),
-                                    ),
-                                  );
-                                }
-
-                                final character = characters[index];
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _CharacterListRow(
-                                    character: character,
-                                    isDark: isDark,
-                                    onTap: () =>
-                                        _openDetail(character, characters),
                                   ),
-                                );
-                              },
+                                ),
+                              );
+                            }
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              child: Center(
+                                child: Text(
+                                  AppConstants.allCharactersLoadedLabel,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.5),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+
+                          final character = characters[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _CharacterListRow(
+                              character: character,
+                              isDark: isDark,
+                              onTap: () => _openDetail(character, characters),
                             ),
-                          ),
-              ),
-            ],
-          ),
+                          );
+                        },
+                      ),
+                    ),
         ),
       ),
     );

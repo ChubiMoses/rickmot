@@ -146,8 +146,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         Expanded(
                           child: SizedBox(
-                            height: 40,
+                            height: 56,
                             child: ListView.separated(
+                              clipBehavior: Clip.none,
+                              padding: const EdgeInsets.symmetric(vertical: 8),
                               scrollDirection: Axis.horizontal,
                               itemCount: AppConstants.characterStatuses.length,
                               separatorBuilder: (_, _) =>
@@ -178,9 +180,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           ? [
                                               BoxShadow(
                                                 color: activePalette.top
-                                                    .withValues(alpha: 0.45),
-                                                blurRadius: 14,
-                                                offset: const Offset(0, 4),
+                                                    .withValues(alpha: 0.22),
+                                                blurRadius: 6,
+                                                offset: const Offset(0, 2),
                                               ),
                                             ]
                                           : null,

@@ -55,8 +55,9 @@ class SearchFilterBar extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 40,
+          height: 46,
           child: ListView.separated(
+            clipBehavior: Clip.none,
             scrollDirection: Axis.horizontal,
             itemCount: statuses.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
