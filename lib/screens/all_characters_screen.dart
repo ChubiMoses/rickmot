@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/constants.dart';
 import '../models/character.dart';
 import '../providers/characters_provider.dart';
+import '../widgets/all_characters_skeleton.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/character_avatar.dart';
 import '../widgets/state_feedback_view.dart';
@@ -103,7 +104,7 @@ class _AllCharactersScreenState extends ConsumerState<AllCharactersScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: state.isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const AllCharactersSkeleton()
               : characters.isEmpty
                   ? StateFeedbackView.empty(
                       onReset: notifier.resetFilters,

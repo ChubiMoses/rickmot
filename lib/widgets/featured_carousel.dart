@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -28,9 +29,12 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
     with SingleTickerProviderStateMixin {
   late final AnimationController _snapController;
   Animation<double>? _snapAnimation;
+  Timer? _autoPlayTimer;
 
   double _page = 0;
   int _activeIndex = 0;
+
+  static const Duration _autoPlayInterval = Duration(milliseconds: 3500);
 
   @override
   void initState() {
@@ -44,6 +48,28 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
           setState(() => _page = anim.value);
         }
       });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _startAutoPlay();
+    });
+  }
+
+  void _startAutoPlay() {
+    _autoPlayTimer?.cancel();
+    if (widget.characters.length <= 1) return;
+    _autoPlayTimer = Timer.periodic(_autoPlayInterval, (_) {
+      if (!mounted || widget.characters.length <= 1) return;
+      if (!TickerMode.valuesOf(context).enabled) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      _animateToPage(
+        _page.roundToDouble() + 1,
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  void _stopAutoPlay() {
+    _autoPlayTimer?.cancel();
   }
 
   @override
@@ -56,11 +82,15 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
       _snapController.stop();
       _page = 0;
       _activeIndex = 0;
+      _startAutoPlay();
+    } else if (oldWidget.characters.length != widget.characters.length) {
+      _startAutoPlay();
     }
   }
 
   @override
   void dispose() {
+    _autoPlayTimer?.cancel();
     _snapController.dispose();
     super.dispose();
   }
@@ -81,10 +111,15 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
     return diff;
   }
 
-  void _animateToPage(double target) {
+  void _animateToPage(
+    double target, {
+    Duration duration = const Duration(milliseconds: 320),
+    Curve curve = Curves.easeOutCubic,
+  }) {
     _snapController.stop();
+    _snapController.duration = duration;
     _snapAnimation = Tween<double>(begin: _page, end: target).animate(
-      CurvedAnimation(parent: _snapController, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _snapController, curve: curve),
     );
     _snapController.forward(from: 0);
 
@@ -94,6 +129,11 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
       _activeIndex = nextIndex;
       widget.onActiveChanged(nextIndex);
     }
+  }
+
+  void _onDragStart(DragStartDetails details) {
+    _stopAutoPlay();
+    _snapController.stop();
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
@@ -112,6 +152,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
       target = _page.ceilToDouble() - 1;
     }
     _animateToPage(target);
+    _startAutoPlay();
   }
 
   @override
@@ -143,6 +184,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: _onDragStart,
           onHorizontalDragUpdate: _onDragUpdate,
           onHorizontalDragEnd: _onDragEnd,
           child: SizedBox(
@@ -184,6 +226,7 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
                               widget.onCardTap(character);
                             } else {
                               _animateToPage(_page + offset);
+                              _startAutoPlay();
                             }
                           },
                           child: Container(
